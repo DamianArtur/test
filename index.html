@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zegar Modulo 96</title>
+    <style>
+        body {
+            background-color: #121417;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+        canvas {
+            filter: drop-shadow(0 20px 30px rgba(0,0,0,0.7));
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="clockCanvas" width="600" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('clockCanvas');
+        const ctx = canvas.getContext('2d');
+        const radius = canvas.height / 2;
+        ctx.translate(radius, radius);
+        const clockRadius = radius * 0.85;
+
+        function drawSharpSection(startUnit, endUnit, color) {
+            const startAngle = (startUnit * Math.PI / 48) - (Math.PI / 2);
+            const endAngle = (endUnit * Math.PI / 48) - (Math.PI / 2);
+            const innerR = clockRadius - 30;
+            const outerR = clockRadius;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(0, 0, outerR, startAngle, endAngle);
+            ctx.lineTo(Math.cos(endAngle) * innerR, Math.sin(endAngle) * innerR);
+            ctx.arc(0, 0, innerR, endAngle, startAngle, true);
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawClock() {
+            const now = new Date();
+            const startDate = new Date('2025-12-20T00:00:00');
+            const diffMs = now - startDate;
+            const totalHours = diffMs / (1000 * 60 * 60);
+            const modHours = totalHours % 96;
+
+            ctx.clearRect(-radius, -radius, canvas.width, canvas.height);
+
+            // Obudowa zewnętrzna zegara
+            ctx.beginPath();
+            ctx.arc(0, 0, clockRadius + 10, 0, 2 * Math.PI);
+            ctx.fillStyle = '#2c3e50';
+            ctx.fill();
+
+            // Tarcza
+            ctx.beginPath();
+            ctx.arc(0, 0, clockRadius, 0, 2 * Math.PI);
+            ctx.fillStyle = '#f8f9fa'; // Lekki kremowy biały
+            ctx.fill();
+
+            // Rysowanie sektorów
+            drawSharpSection(7, 19, 'rgba(255, 107, 107, 0.4)');
+            drawSharpSection(43, 55, 'rgba(255, 107, 107, 0.4)');
+
+            // Rysowanie 96 kresek
+            for (let i = 0; i < 96; i++) {
+                const angle = (i * Math.PI / 48) - (Math.PI / 2);
+                const isMajor = i % 4 === 0;
+                const isVeryMajor = i % 12 === 0;
+                const length = isVeryMajor ? 22 : (isMajor ? 14 : 7);
+                
+                ctx.beginPath();
+                ctx.lineWidth = isVeryMajor ? 3 : (isMajor ? 2 : 1);
+                ctx.strokeStyle = isVeryMajor ? '#1a1a1a' : (isMajor ? '#555' : '#bbb');
+                ctx.moveTo(Math.cos(angle) * (clockRadius - length), Math.sin(angle) * (clockRadius - length));
+                ctx.lineTo(Math.cos(angle) * (clockRadius - 2), Math.sin(angle) * (clockRadius - 2));
+                ctx.stroke();
+
+                if (isVeryMajor) {
+                    ctx.font = "600 16px 'Segoe UI'";
+                    ctx.fillStyle = "#1a1a1a";
+                    ctx.textAlign = "center";
+                    ctx.textBaseline = "middle";
+                    const textDist = clockRadius - 42;
+                    ctx.fillText(i, Math.cos(angle) * textDist, Math.sin(angle) * textDist);
+                }
+            }
+
+            // Wskazówka
+            const handAngle = (modHours * Math.PI / 48) - (Math.PI / 2);
+            
+            ctx.save();
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = "rgba(0,0,0,0.4)";
+            ctx.rotate(handAngle);
+
+            // Główny grot wskazówki
+            ctx.beginPath();
+            ctx.fillStyle = "#2c3e50";
+            ctx.moveTo(0, -5);  // Podstawa
+            ctx.lineTo(clockRadius - 15, -1); // Czubek górny
+            ctx.lineTo(clockRadius - 15, 1);  // Czubek dolny
+            ctx.lineTo(0, 5);   // Podstawa dół
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.restore();
+
+            // Środek - "Pin" mocujący
+            ctx.beginPath();
+            ctx.arc(0, 0, 8, 0, 2 * Math.PI);
+            ctx.fillStyle = "#2c3e50";
+            ctx.fill();
+            
+            // Mały błysk na środku pinu
+            ctx.beginPath();
+            ctx.arc(0, 0, 3, 0, 2 * Math.PI);
+            ctx.fillStyle = "#bdc3c7";
+            ctx.fill();
+        }
+
+        setInterval(drawClock, 1000);
+        drawClock();
+    </script>
+</body>
+</html>
